@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Job Application Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* A light grey background */
+        }
+        
+        .content-rtl {
+            direction: rtl;
+            text-align: right;
+        }
+        .content-rtl blockquote {
+            border-left: none;
+            border-right: 4px solid #d1d5db;
+            padding-left: 0;
+            padding-right: 1rem;
+        }
+        .content-rtl .keyword-delete {
+             margin-left: 0; margin-right: 8px;
+        }
+
+
+        .chat-bubble-user {
+            background-color: #3b82f6; /* Blue for user */
+            color: white;
+            border-radius: 20px 20px 5px 20px;
+        }
+        .chat-bubble-ai {
+            background-color: #e5e7eb; /* Light grey for AI */
+            color: #1f2937;
+            border-radius: 20px 20px 20px 5px;
+        }
+        .editable-box {
+            background-color: white;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-top: 0.5rem;
+            min-height: 100px;
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            transition: all 0.2s ease-in-out;
+        }
+        .editable-box:focus-within, [contenteditable="true"]:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+        }
+        .btn-primary {
+            background-color: #3b82f6;
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+        }
+        .btn-primary:hover:not(:disabled) {
+            background-color: #2563eb;
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #1f2937;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+            border: 1px solid #d1d5db;
+        }
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #3b82f6;
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a5b4fc;
+        }
+        .keyword-tag {
+            display: inline-flex;
+            align-items: center;
+            background-color: #DBEAFE;
+            color: #1E40AF;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        .keyword-delete {
+            margin-left: 8px;
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+            background-color: #93C5FD;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #1E40AF;
+            font-weight: bold;
+        }
+
+        /* Stepper Styles */
+        .stepper {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .step {
+            display: flex;
+            align-items: center;
+            flex-direction: column;
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            text-align: center;
+        }
+        .step-circle {
+            width: 2rem;
+            height: 2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            background-color: #e5e7eb; /* Default */
+            color: #6b7280;
+            border: 2px solid transparent;
+        }
+        .step-label {
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+        .step.active .step-circle {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .step.active .step-label {
+            color: #1f2937;
+            font-weight: 600;
+        }
+        .step.completed .step-circle {
+            background-color: #16a34a;
+            color: white;
+        }
+        .step.completed:hover .step-circle {
+             border-color: #3b82f6;
+        }
+        .step.completed .step-label {
+            color: #374151;
+        }
+        .step.completed.reachable {
+            cursor: pointer;
+        }
+        .stepper-line {
+            position: absolute;
+            top: 1rem;
+            width: 100%;
+            left: -50%;
+            height: 2px;
+            background-color: #e5e7eb;
+            z-index: 0;
+        }
+        .step:first-child .stepper-line {
+            display: none;
+        }
+        blockquote {
+            border-left: 4px solid #d1d5db;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            font-style: italic;
+            color: #4b5563;
+        }
+        details > summary {
+            list-style: none;
+        }
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased text-gray-800">
+
+    <div id="app" class="h-screen w-screen flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- Main Workflow Panel -->
+        <main class="w-full md:w-2/3 h-full flex flex-col p-4 sm:p-6 lg:p-8">
+            <header class="mb-6">
+                <h1 class="text-3xl font-bold text-gray-900">AI Job Application Assistant</h1>
+                <p class="text-gray-600 mt-1">Your personal expert for crafting job applications that resonate.</p>
+            </header>
+            <div id="workflow-container" class="flex-grow bg-white rounded-xl shadow-lg p-6 flex flex-col overflow-hidden">
+                 <!-- Stepper will be rendered here -->
+                <div id="stepper-container"></div>
+                <!-- Workflow content -->
+                <div id="workflow-panel" class="flex-grow overflow-y-auto pt-4"></div>
+            </div>
+        </main>
+
+        <!-- Right Side Panel -->
+        <div class="w-full md:w-1/3 h-full flex flex-col">
+            <!-- Chat Panel -->
+            <aside id="chat-panel" class="flex-grow flex flex-col bg-gray-100 border-l border-gray-200 p-4">
+                <h2 class="text-xl font-bold text-gray-900 mb-4 px-2">AI Expert Chat</h2>
+                <div id="chat-history" class="flex-grow bg-white rounded-lg shadow-inner p-4 overflow-y-auto mb-4">
+                    <!-- Chat messages will be dynamically inserted here -->
+                </div>
+                <div class="flex items-center space-x-2">
+                    <input type="text" id="chat-input" placeholder="Ask for improvements..." class="flex-grow p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button id="chat-send" class="btn-primary p-3 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                        </svg>
+                    </button>
+                </div>
+            </aside>
+            <!-- Final Documents Panel -->
+            <aside id="final-docs-panel" class="flex-grow flex-col bg-gray-100 border-l border-gray-200 p-4" style="display: none;">
+                <!-- Content will be injected by JS -->
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        const appState = {
+            currentStep: 'AWAITING_FILES', 
+            highestStepReached: 0,
+            hasChangedSinceNav: false,
+            isLoading: false,
+            uploadedFiles: [], // { name: string, content: string }
+            jobAd: '',
+            hiringManager: '',
+            applicationMethods: [],
+            language: 'English',
+            coverLetterLimit: '', 
+            coverLetterLimitType: 'words',
+            aiInstructions: '',
+            originalCVSections: [], // [{ section: string, content: string }]
+            finalEditedContent: { cv: '', coverLetter: '' },
+            scores: {
+                ats: null,
+                simulation: null,
+                recommendations: [],
+                retest: {
+                    ats: null,
+                    simulation: null,
+                    recommendations: []
+                }
+            },
+            analysis: {
+                cvToUse: '',
+                industry: '',
+                keywords: [],
+                strongRelations: [], // { jobProperty: string, userExperience: string }
+                areasToHighlight: [], // [{title: string, description: string}]
+            },
+            generatedContent: {
+                cv: [], // [{ section: string, content: string, explanation: string }]
+                coverLetter: '',
+                atsReport: '',
+            },
+            chatHistory: [{
+                role: 'ai',
+                text: 'Hello! I am your job application assistant. To begin, please provide the job details and your documents in the main panel.'
+            }],
+        };
+        
+        const STAGES = ['Details', 'Analysis', 'Content', 'ATS Check', 'Simulate', 'Summary'];
+        const STEP_MAP = {
+            'AWAITING_FILES': 0,
+            'KEYWORD_APPROVAL': 1,
+            'RELATIONS_APPROVAL': 1,
+            'HIGHLIGHT_APPROVAL': 1,
+            'CONTENT_GENERATED': 2,
+            'ATS_CHECK': 3,
+            'SIMULATION': 4,
+            'SUMMARY_RETEST': 5
+        };
+
+        const workflowPanel = document.getElementById('workflow-panel');
+        const stepperContainer = document.getElementById('stepper-container');
+        const chatHistoryEl = document.getElementById('chat-history');
+        const chatInputEl = document.getElementById('chat-input');
+        const chatSendBtn = document.getElementById('chat-send');
+        const chatPanel = document.getElementById('chat-panel');
+        const finalDocsPanel = document.getElementById('final-docs-panel');
+
+        // --- HELPERS ---
+        function isRtl() {
+            const rtlLanguages = ['Hebrew', 'Arabic'];
+            return rtlLanguages.includes(appState.language);
+        }
+
+        function getDirectionClass() {
+            return isRtl() ? 'content-rtl' : '';
+        }
+
+        // --- GEMINI API CALL ---
+        async function callGeminiAPI(prompt, isChat = false) {
+            appState.isLoading = true;
+            render();
+
+            const systemPrompt = `You are an assistant who helps the user upgrade their job applications. You act as a human resource expert. 
+            Your tone should be warm, personal, but professional. All content you create must be eye-level, using clear and understandable language without pompous words. Be concise and to the point.
+            CRITICAL: Under no circumstances should you invent, exaggerate, or embellish facts or experiences. All generated content must be strictly derived from the source materials provided by the user. Avoid overly emotional or pompous language like "I am thrilled to..." or "a rare combination of...". The tone must be grounded, confident, and factual.
+            Your process is structured and empathetic. Remain neutral and avoid reinforcing user assumptions, instead, reveal fresh, strategic perspectives. Use clean formatting (like Markdown for tables). End every session with 1 actionable step.`;
+            
+            const apiKey = ""; // Canvas will provide this
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+            
+            if (isChat) {
+                const history = appState.chatHistory.map(msg => ({
+                    role: msg.role === 'ai' ? 'model' : 'user',
+                    parts: [{ text: msg.text }]
+                }));
+                const lastUserMessage = history.pop(); 
+                payload.contents = [...history, lastUserMessage];
+            }
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) {
+                    throw new Error("Invalid response structure from API.");
+                }
+                return text.replace(/\*\*/g, '');
+
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                const errorMessage = "Sorry, I encountered an error. Please try again or check the console for details.";
+                if (isChat) {
+                   appState.chatHistory.push({ role: 'ai', text: errorMessage });
+                }
+                return errorMessage;
+            } finally {
+                appState.isLoading = false;
+                render();
+            }
+        }
+        
+        // --- RENDERING LOGIC ---
+        function render() {
+            const currentStageIndex = STEP_MAP[appState.currentStep];
+            if (currentStageIndex >= STEP_MAP['ATS_CHECK']) {
+                chatPanel.style.display = 'none';
+                finalDocsPanel.style.display = 'flex';
+                renderFinalDocumentsPanel();
+            } else {
+                chatPanel.style.display = 'flex';
+                finalDocsPanel.style.display = 'none';
+            }
+
+            renderStepper();
+            renderWorkflow();
+            renderChat();
+        }
+        
+        function renderStepper() {
+            const currentStageIndex = STEP_MAP[appState.currentStep];
+            if (currentStageIndex > appState.highestStepReached) {
+                appState.highestStepReached = currentStageIndex;
+                appState.hasChangedSinceNav = false;
+            }
+
+            stepperContainer.innerHTML = `
+                <div class="stepper">
+                    ${STAGES.map((stage, index) => {
+                        const isCompleted = index < currentStageIndex;
+                        const isActive = index === currentStageIndex;
+                        const isReachable = index <= appState.highestStepReached && !appState.hasChangedSinceNav;
+                        let classes = 'step';
+                        if (isActive) classes += ' active';
+                        if (isCompleted) classes += ' completed';
+                        if (isReachable) classes += ' reachable';
+                        
+                        let firstStepId = 'AWAITING_FILES';
+                        if (stage === 'Analysis') firstStepId = 'KEYWORD_APPROVAL';
+                        if (stage === 'Content') firstStepId = 'CONTENT_GENERATED';
+                        if (stage === 'ATS Check') firstStepId = 'ATS_CHECK';
+                        if (stage === 'Simulate') firstStepId = 'SIMULATION';
+                        if (stage === 'Summary') firstStepId = 'SUMMARY_RETEST';
+                        
+                        return `
+                            <div class="${classes}" ${isCompleted && isReachable ? `data-step-id="${firstStepId}"` : ''}>
+                                <div class="stepper-line"></div>
+                                <div class="step-circle">${isCompleted ? '✓' : index + 1}</div>
+                                <div class="step-label">${stage}</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            
+             stepperContainer.querySelectorAll('.step.reachable').forEach(stepEl => {
+                stepEl.addEventListener('click', (e) => {
+                    const stepId = e.currentTarget.dataset.stepId;
+                    if (stepId) {
+                        appState.currentStep = stepId;
+                        render();
+                    }
+                });
+            });
+        }
+
+        function renderWorkflow() {
+            workflowPanel.innerHTML = ''; 
+
+            if (appState.isLoading) {
+                workflowPanel.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-center">
+                        <div class="spinner"></div>
+                        <p class="mt-4 text-lg font-semibold text-gray-700">Analyzing, please wait...</p>
+                        <p class="text-gray-500">I'm cross-referencing your experience with the job requirements.</p>
+                    </div>`;
+                return;
+            }
+
+            switch (appState.currentStep) {
+                case 'AWAITING_FILES': renderAwaitingFilesStep(); break;
+                case 'KEYWORD_APPROVAL': renderKeywordApprovalStep(); break;
+                case 'RELATIONS_APPROVAL': renderRelationsApprovalStep(); break;
+                case 'HIGHLIGHT_APPROVAL': renderHighlightApprovalStep(); break;
+                case 'CONTENT_GENERATED': renderContentGeneratedStep(); break;
+                case 'ATS_CHECK': renderAtsCheckStep(); break;
+                case 'SIMULATION': renderSimulationStep(); break;
+                case 'SUMMARY_RETEST': renderSummaryStep(); break;
+            }
+        }
+
+        function renderChat() {
+            chatHistoryEl.innerHTML = appState.chatHistory.map(msg => `
+                <div class="mb-4 flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-xs lg:max-w-md px-4 py-2 ${msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}">
+                        ${msg.text.replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+            `).join('');
+            chatHistoryEl.scrollTop = chatHistoryEl.scrollHeight;
+        }
+
+        // --- WORKFLOW STEP RENDERERS ---
+
+        function renderFileList() {
+            const fileListEl = document.getElementById('file-list');
+            if (!fileListEl) return;
+            fileListEl.innerHTML = appState.uploadedFiles.length === 0 
+                ? '<p class="text-sm text-gray-500 w-full">No files uploaded yet.</p>'
+                : appState.uploadedFiles.map((file, index) => `
+                    <div class="keyword-tag">
+                        <span>${file.name}</span>
+                        <button class="keyword-delete" data-file-index="${index}" title="Remove file">&times;</button>
+                    </div>`).join('');
+        }
+
+        function renderAwaitingFilesStep() {
+            workflowPanel.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4">Upgrade Your Application Materials</h2>
+                <p class="text-gray-600 mb-6">Provide the job details and your documents below to get started.</p>
+                <div class="space-y-6">
+                    <div>
+                        <label class="font-semibold block mb-2" for="job-ad">1. Paste the job description</label>
+                        <textarea id="job-ad" class="w-full p-2 border rounded-md h-32" placeholder="Paste the full job description here...">${appState.jobAd}</textarea>
+                    </div>
+                     <div>
+                        <label class="font-semibold block mb-2" for="application-methods">2. How can you apply?</label>
+                        <select id="application-methods" multiple class="w-full p-2 border rounded-md bg-white h-24"></select>
+                        <p class="text-xs text-gray-500 mt-1">Hold Ctrl/Cmd to select multiple options.</p>
+                    </div>
+                    <div>
+                        <label class="font-semibold block mb-2" for="hiring-manager">3. Hiring manager info (LinkedIn URL or description)</label>
+                        <textarea id="hiring-manager" class="w-full p-2 border rounded-md h-20" placeholder="e.g., John Doe, Head of Product at Acme Inc. ...">${appState.hiringManager}</textarea>
+                    </div>
+                     <div>
+                        <label class="font-semibold block mb-2">4. Cover Letter Limit (Optional)</label>
+                        <div class="flex items-center space-x-2">
+                            <input type="number" id="cover-letter-limit" class="w-full p-2 border rounded-md" placeholder="e.g., 300" value="${appState.coverLetterLimit}">
+                            <select id="cover-letter-limit-type" class="w-full p-2 border rounded-md bg-white"></select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-semibold block mb-2" for="cv-files">5. Upload CVs & experience summaries</label>
+                        <input type="file" id="cv-files" multiple accept=".txt" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>
+                        <div id="file-list" class="mt-2 flex flex-wrap gap-2 p-2 border rounded-md bg-gray-50 min-h-[50px]"></div>
+                        <p class="text-xs text-red-600 font-semibold mt-1">Important: Please ensure your .txt files are saved with UTF-8 encoding to correctly display special characters (like Hebrew).</p>
+                    </div>
+                    <div>
+                        <label class="font-semibold block mb-2" for="language">6. Content Language</label>
+                        <select id="language" class="w-full p-2 border rounded-md bg-white"></select>
+                    </div>
+                     <div>
+                        <label class="font-semibold block mb-2" for="ai-instructions">7. Optional Instructions for AI</label>
+                        <textarea id="ai-instructions" class="w-full p-2 border rounded-md h-20" placeholder="e.g., 'Focus on my project management skills', 'Write in a very formal tone'">${appState.aiInstructions}</textarea>
+                    </div>
+                    <div id="form-error" class="text-red-600 font-semibold text-sm mt-4 text-center"></div>
+                    <div class="text-right">
+                        <button id="start-analysis" class="btn-primary">Start Analysis</button>
+                    </div>
+                </div>
+            `;
+            
+            // Populate selects
+            const appMethodsSelect = document.getElementById('application-methods');
+            ['Company Website/Portal', 'LinkedIn Easy Apply', 'Email to Hiring Manager', 'Email to Recruiter', 'Referral', 'Job Site', 'Other'].forEach(opt => {
+                const option = new Option(opt, opt);
+                if (appState.applicationMethods.includes(opt)) option.selected = true;
+                appMethodsSelect.add(option);
+            });
+            const limitTypeSelect = document.getElementById('cover-letter-limit-type');
+            ['words', 'characters'].forEach(opt => {
+                const option = new Option(opt, opt);
+                if (appState.coverLetterLimitType === opt) option.selected = true;
+                limitTypeSelect.add(option);
+            });
+            const langSelect = document.getElementById('language');
+            ['English', 'Spanish', 'French', 'German', 'Portuguese', 'Italian', 'Dutch', 'Russian', 'Chinese (Simplified)', 'Japanese', 'Korean', 'Arabic', 'Hebrew', 'Other'].forEach(opt => {
+                 const option = new Option(opt, opt);
+                if (appState.language === opt) option.selected = true;
+                langSelect.add(option);
+            });
+
+
+            const fileInput = workflowPanel.querySelector('#cv-files');
+            fileInput.addEventListener('change', (e) => {
+                const newFiles = Array.from(e.target.files);
+                if (newFiles.length === 0) return;
+                
+                newFiles.forEach(file => {
+                    if (appState.uploadedFiles.some(f => f.name === file.name)) return; 
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        appState.uploadedFiles.push({ name: file.name, content: event.target.result });
+                        renderFileList();
+                    };
+                    reader.readAsText(file, 'UTF-8');
+                });
+                e.target.value = '';
+                appState.hasChangedSinceNav = true;
+            });
+
+            workflowPanel.querySelector('#file-list').addEventListener('click', (e) => {
+                const target = e.target.closest('[data-file-index]');
+                if (target) {
+                    const index = parseInt(target.dataset.fileIndex, 10);
+                    appState.uploadedFiles.splice(index, 1);
+                    renderFileList();
+                    appState.hasChangedSinceNav = true;
+                }
+            });
+            renderFileList();
+            workflowPanel.querySelector('#start-analysis').addEventListener('click', handleStartAnalysis);
+        }
+
+        function renderKeywordApprovalStep() {
+            const readableFiles = appState.uploadedFiles.filter(f => f.content);
+            
+            let cvBaseHtml;
+            if (readableFiles.length > 0) {
+                 cvBaseHtml = `
+                    <p class="text-sm text-gray-500 mb-2">The AI suggested <strong class="text-gray-700">${appState.analysis.cvToUse || 'None'}</strong>. You can change it if needed.</p>
+                    <select id="cv-selector" class="w-full p-2 border rounded-md bg-white mt-2">
+                        ${readableFiles.map(f => `<option value="${f.name}" ${f.name === appState.analysis.cvToUse ? 'selected' : ''}>${f.name}</option>`).join('')}
+                    </select>
+                `;
+            } else {
+                cvBaseHtml = `<div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4" role="alert">
+                    <p class="font-bold">Error</p><p>No readable CV files were uploaded. Please go back and upload a valid CV to continue.</p>
+                </div>`;
+            }
+
+            workflowPanel.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4">Analysis Results</h2>
+                <div class="space-y-6">
+                    <div><h3 class="font-semibold text-lg">CV Base</h3>${cvBaseHtml}</div>
+                    <div>
+                        <h3 class="font-semibold text-lg">Identified Industry/Vertical</h3>
+                        <p contenteditable="true" id="industry-edit" class="bg-gray-100 p-3 rounded-md focus:bg-white ${getDirectionClass()}">${appState.analysis.industry || 'N/A'}</p>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-lg">Keywords to Include</h3>
+                        <p class="text-sm text-gray-500 mb-2">Review these keywords. Remove any that aren't a good fit, and add your own.</p>
+                        <div id="keywords-container" class="flex flex-wrap gap-2 p-2 border rounded-md ${getDirectionClass()}">
+                           ${appState.analysis.keywords.map((kw, index) => `<div class="keyword-tag">${kw}<span class="keyword-delete" data-index="${index}">&times;</span></div>`).join('')}
+                        </div>
+                        <div class="flex items-center space-x-2 mt-2">
+                           <input type="text" id="add-keyword-input" class="w-full p-2 border rounded-md" placeholder="Add a new keyword">
+                           <button id="add-keyword-btn" class="btn-secondary px-4 py-2">Add</button>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <button class="btn-primary" id="approve-keywords">Approve & Continue</button>
+                    </div>
+                </div>
+            `;
+            
+            if (readableFiles.length > 0) {
+                workflowPanel.querySelector('#cv-selector').addEventListener('change', (e) => {
+                    appState.analysis.cvToUse = e.target.value;
+                     appState.hasChangedSinceNav = true;
+                });
+            } else {
+                 workflowPanel.querySelector('#approve-keywords').style.display = 'none';
+            }
+
+
+            workflowPanel.querySelector('#approve-keywords').addEventListener('click', handleApproveKeywords);
+            workflowPanel.querySelector('#keywords-container').addEventListener('click', (e) => {
+                if (e.target.classList.contains('keyword-delete')) {
+                    appState.analysis.keywords.splice(parseInt(e.target.dataset.index, 10), 1);
+                    renderWorkflow(); 
+                    appState.hasChangedSinceNav = true;
+                }
+            });
+            workflowPanel.querySelector('#add-keyword-btn').addEventListener('click', () => {
+                const input = workflowPanel.querySelector('#add-keyword-input');
+                const newKeyword = input.value.trim();
+                if (newKeyword && !appState.analysis.keywords.includes(newKeyword)) {
+                    appState.analysis.keywords.push(newKeyword);
+                    renderWorkflow();
+                    appState.hasChangedSinceNav = true;
+                }
+                 input.value = '';
+            });
+             workflowPanel.querySelector('#industry-edit').addEventListener('blur', (e) => {
+                appState.analysis.industry = e.target.innerText;
+                appState.hasChangedSinceNav = true;
+             });
+        }
+
+        function renderRelationsApprovalStep() {
+            let tableRows = appState.analysis.strongRelations.map((rel, index) => `
+                <tr class="border-b" data-index="${index}">
+                    <td class="py-3 px-2 text-center align-top"><button class="text-red-500 font-bold delete-relation-btn" data-index="${index}">&times;</button></td>
+                    <td contenteditable="true" class="py-3 px-4 border-l ${getDirectionClass()}" data-col="jobProperty">${rel.jobProperty}</td>
+                    <td contenteditable="true" class="py-3 px-4 border-l ${getDirectionClass()}" data-col="userExperience">${rel.userExperience}</td>
+                </tr>
+            `).join('');
+
+            workflowPanel.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4">Strongest Relations</h2>
+                <p class="text-gray-600 mb-4">Edit, add, or remove the matched skills below to ensure they are perfect.</p>
+                <div class="overflow-x-auto border rounded-lg">
+                    <table id="relations-table" class="w-full text-sm text-left text-gray-700">
+                        <thead class="bg-gray-50 text-xs uppercase">
+                            <tr>
+                                <th class="py-3 px-2 w-10 text-center">Del</th>
+                                <th class="py-3 px-4">Job Property</th>
+                                <th class="py-3 px-4">Your Matching Skill/Experience</th>
+                            </tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+                </div>
+                <div class="mt-4"><button id="add-relation-btn" class="btn-secondary text-sm">+ Add Relation</button></div>
+                 <div class="text-right mt-6"><button class="btn-primary" id="approve-relations">Approve & Continue</button></div>
+            `;
+            workflowPanel.querySelector('#approve-relations').addEventListener('click', handleProceedToHighlight);
+            workflowPanel.querySelector('#add-relation-btn').addEventListener('click', () => {
+                appState.analysis.strongRelations.push({ jobProperty: 'New Job Property', userExperience: 'New User Experience' });
+                renderWorkflow();
+                appState.hasChangedSinceNav = true;
+            });
+            
+            const relationsTable = workflowPanel.querySelector('#relations-table');
+            relationsTable.addEventListener('click', e => {
+                if (e.target.classList.contains('delete-relation-btn')) {
+                    appState.analysis.strongRelations.splice(parseInt(e.target.dataset.index, 10), 1);
+                    renderWorkflow();
+                    appState.hasChangedSinceNav = true;
+                }
+            });
+            relationsTable.addEventListener('blur', e => {
+                if(e.target.hasAttribute('contenteditable')) {
+                    const index = parseInt(e.target.closest('tr').dataset.index, 10);
+                    appState.analysis.strongRelations[index][e.target.dataset.col] = e.target.innerText;
+                    appState.hasChangedSinceNav = true;
+                }
+            }, true);
+        }
+
+        function renderHighlightApprovalStep() {
+             workflowPanel.innerHTML = `
+                 <h2 class="text-2xl font-bold mb-4">Areas to Highlight</h2>
+                 <p class="text-gray-600 mb-4">I will focus the narrative of your application on these three core strengths. Review, edit, or regenerate as needed.</p>
+                 <div id="highlight-container" class="space-y-4">
+                     ${appState.analysis.areasToHighlight.map((area, index) => `
+                        <div class="bg-gray-50 p-4 rounded-lg border relative">
+                            <h4 class="font-bold text-lg text-gray-800 ${getDirectionClass()}" contenteditable="true" data-index="${index}" data-field="title">${area.title}</h4>
+                            <p class="text-gray-600 mt-1 ${getDirectionClass()}" contenteditable="true" data-index="${index}" data-field="description">${area.description}</p>
+                             <button class="absolute top-2 right-2 text-blue-500 hover:text-blue-700 font-semibold text-sm regenerate-highlight-btn" data-index="${index}">Regenerate</button>
+                        </div>
+                     `).join('')}
+                 </div>
+                 <div class="text-right mt-6"><button class="btn-primary" id="approve-highlights">Approve & Generate Content</button></div>
+            `;
+            workflowPanel.querySelector('#approve-highlights').addEventListener('click', handleApproveHighlights);
+            workflowPanel.querySelector('#highlight-container').addEventListener('blur', (e) => {
+                if(e.target.hasAttribute('contenteditable')) {
+                    const index = parseInt(e.target.dataset.index, 10);
+                    appState.analysis.areasToHighlight[index][e.target.dataset.field] = e.target.innerText;
+                    appState.hasChangedSinceNav = true;
+                }
+            }, true);
+            workflowPanel.querySelectorAll('.regenerate-highlight-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.dataset.index, 10);
+                    handleRegenerateHighlight(index);
+                });
+            });
+        }
+
+        function renderContentGeneratedStep() {
+            let cvCompareHtml = appState.originalCVSections.map((origSection) => {
+                const newSection = appState.generatedContent.cv.find(s => s.section.trim().toLowerCase() === origSection.section.trim().toLowerCase());
+                if (!newSection) return '';
+                
+                return `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 border-b py-6">
+                        <div class="col-span-1 p-4 bg-gray-50 rounded-lg border">
+                            <h4 class="font-bold text-lg text-gray-800">${origSection.section}</h4>
+                            <div class="mt-2 text-gray-700 whitespace-pre-wrap ${getDirectionClass()}">${origSection.content}</div>
+                        </div>
+                        <div class="col-span-1 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                            <h4 class="font-bold text-lg text-blue-800">${newSection.section} (Upgraded)</h4>
+                            <div class="editable-box whitespace-pre-wrap ${getDirectionClass()}" contenteditable="true" data-section="${newSection.section}">${newSection.content}</div>
+                            <div class="mt-2 text-xs text-blue-700 bg-blue-100 p-2 rounded-md ${getDirectionClass()}">
+                                <strong>Change Rationale:</strong> ${newSection.explanation}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            workflowPanel.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4">Generated Content</h2>
+                <p class="text-gray-600 mb-6">Your tailored content is ready. Edit the upgraded text directly in the boxes. Use the chat for suggestions.</p>
+                <div class="mb-8">
+                    <h3 class="text-2xl font-bold mb-4 text-blue-600">CV Comparison: Original vs. Upgraded</h3>
+                    <div class="space-y-6">${cvCompareHtml}</div>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-bold mb-4 text-blue-600">Cover Letter</h3>
+                    <div class="editable-box whitespace-pre-wrap ${getDirectionClass()}" contenteditable="true" id="cover-letter">${appState.generatedContent.coverLetter}</div>
+                    <div id="cover-letter-counter" class="text-right text-sm text-gray-500 mt-1">0 words / 0 characters</div>
+                </div>
+                <div class="text-right mt-8"><button class="btn-primary" id="run-ats-check">Check ATS Compatibility</button></div>
+            `;
+            workflowPanel.querySelector('#run-ats-check').addEventListener('click', handleAtsCheck);
+            
+            const coverLetterBox = workflowPanel.querySelector('#cover-letter');
+            const coverLetterCounter = workflowPanel.querySelector('#cover-letter-counter');
+            const updateCounter = () => {
+                const text = coverLetterBox.innerText;
+                const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+                coverLetterCounter.textContent = `${wordCount} words / ${text.length} characters`;
+            };
+            coverLetterBox.addEventListener('input', updateCounter);
+            updateCounter(); 
+        }
+
+        function renderAtsCheckStep() {
+             workflowPanel.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4">ATS Compatibility Check</h2>
+                <div class="text-center bg-gray-100 p-4 rounded-lg mb-6">
+                    <p class="text-lg font-semibold text-gray-700">Overall ATS Score</p>
+                    <p class="text-5xl font-bold text-blue-600">${appState.scores.ats || 'N/A'}<span class="text-3xl text-gray-500">/10</span></p>
+                </div>
+                <p class="text-gray-600 mb-4">Here is a simulated analysis of how an Applicant Tracking System (ATS) would likely score your application.</p>
+                <div id="ats-report" class="space-y-4 ${getDirectionClass()}">
+                    ${appState.generatedContent.atsReport}
+                </div>
+                 <div class="text-right mt-6"><button class="btn-primary" id="run-simulation">Proceed to Simulation</button></div>
+            `;
+            workflowPanel.querySelector('#run-simulation').addEventListener('click', handleRunSimulation);
+        }
+        
+        function renderSimulationStep() {
+            workflowPanel.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4">Hiring Manager Simulation (Critic Mode)</h2>
+                 <div class="text-center bg-gray-100 p-4 rounded-lg mb-6">
+                    <p class="text-lg font-semibold text-gray-700">Overall Resonance Score</p>
+                    <p class="text-5xl font-bold text-blue-600">${appState.scores.simulation || 'N/A'}<span class="text-3xl text-gray-500">/10</span></p>
+                </div>
+                <p class="text-gray-600 mb-4">Here is a critical review of your application from the hiring manager's perspective, focusing only on areas for improvement.</p>
+                <div id="simulation-content" class="space-y-4 ${getDirectionClass()}">
+                    <div class="flex justify-center items-center h-32"><div class="spinner"></div></div>
+                </div>
+                 <div class="text-right mt-6"><button class="btn-primary" id="view-summary">View Summary & Re-test</button></div>
+            `;
+             workflowPanel.querySelector('#view-summary').addEventListener('click', handleViewSummary);
+        }
+
+        function renderSummaryStep() {
+            // Logic to display retest results if they exist
+            let retestHtml = '';
+            if (appState.scores.retest.ats !== null) {
+                retestHtml = `
+                    <h3 class="text-xl font-bold mb-4 text-green-600">Re-test Results</h3>
+                    <div class="grid grid-cols-2 gap-6 mb-6">
+                        <div class="text-center bg-green-50 p-4 rounded-lg">
+                            <p class="text-lg font-semibold text-gray-700">New ATS Score</p>
+                            <p class="text-5xl font-bold text-green-600">${appState.scores.retest.ats}<span class="text-3xl text-gray-500">/10</span></p>
+                        </div>
+                        <div class="text-center bg-green-50 p-4 rounded-lg">
+                            <p class="text-lg font-semibold text-gray-700">New Resonance Score</p>
+                            <p class="text-5xl font-bold text-green-600">${appState.scores.retest.simulation}<span class="text-3xl text-gray-500">/10</span></p>
+                        </div>
+                    </div>
+                     <h4 class="font-semibold text-lg text-gray-800 mb-2">New Recommendations:</h4>
+                    <div class="space-y-3">
+                        ${appState.scores.retest.recommendations.map(rec => `<div class="bg-white p-3 rounded-md border text-sm">${rec}</div>`).join('')}
+                    </div>
+                `;
+            }
+
+             workflowPanel.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4">Summary & Recommendations</h2>
+                
+                <h3 class="text-xl font-bold mb-4 text-blue-600">Initial Scores</h3>
+                <div class="grid grid-cols-2 gap-6 mb-6">
+                    <div class="text-center bg-gray-100 p-4 rounded-lg">
+                        <p class="text-lg font-semibold text-gray-700">ATS Score</p>
+                        <p class="text-5xl font-bold text-blue-600">${appState.scores.ats}<span class="text-3xl text-gray-500">/10</span></p>
+                    </div>
+                     <div class="text-center bg-gray-100 p-4 rounded-lg">
+                        <p class="text-lg font-semibold text-gray-700">Resonance Score</p>
+                        <p class="text-5xl font-bold text-blue-600">${appState.scores.simulation}<span class="text-3xl text-gray-500">/10</span></p>
+                    </div>
+                </div>
+
+                <div id="retest-results" class="${getDirectionClass()}">${retestHtml}</div>
+
+                <div class="mt-8">
+                    <h3 class="text-xl font-bold mb-4">Key Recommendations</h3>
+                    <div class="space-y-3 ${getDirectionClass()}">
+                        ${appState.scores.recommendations.map(rec => `<div class="bg-yellow-50 p-3 rounded-md border border-yellow-200 text-sm">${rec}</div>`).join('')}
+                    </div>
+                </div>
+
+                <div class="mt-8 border-t pt-6">
+                     <h3 class="text-xl font-bold mb-2">Re-test Your Revised CV</h3>
+                     <p class="text-gray-600 mb-4 text-sm">After editing your CV based on the feedback, upload the new .txt file here to see your improved scores.</p>
+                     <input type="file" id="retest-cv-file" accept=".txt" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"/>
+                </div>
+
+                <div class="text-center mt-8">
+                     <button class="btn-secondary" id="start-over">Start a New Application</button>
+                </div>
+            `;
+            workflowPanel.querySelector('#start-over').addEventListener('click', () => { location.reload(); });
+            workflowPanel.querySelector('#retest-cv-file').addEventListener('change', handleRetest);
+
+        }
+
+        function renderFinalDocumentsPanel() {
+            finalDocsPanel.innerHTML = `
+                <h2 class="text-xl font-bold text-gray-900 mb-4 px-2">Final Documents</h2>
+                <div class="space-y-4">
+                    <details class="bg-white rounded-lg shadow-inner" open>
+                        <summary class="p-4 font-semibold cursor-pointer flex justify-between items-center">
+                            <span>Upgraded CV</span>
+                            <svg class="w-5 h-5 transform transition-transform" viewBox="0 0 20 20"><path d="M10 12l-6-6h12l-6 6z"></path></svg>
+                        </summary>
+                        <div class="p-4 border-t">
+                             <button class="copy-btn btn-secondary text-sm mb-2 w-full" data-target="final-cv">Copy CV Content</button>
+                            <pre id="final-cv" class="whitespace-pre-wrap text-sm p-2 bg-gray-50 rounded">${appState.finalEditedContent.cv.replace(/\*\*/g, '')}</pre>
+                        </div>
+                    </details>
+                     <details class="bg-white rounded-lg shadow-inner" open>
+                        <summary class="p-4 font-semibold cursor-pointer flex justify-between items-center">
+                            <span>Cover Letter</span>
+                            <svg class="w-5 h-5 transform transition-transform" viewBox="0 0 20 20"><path d="M10 12l-6-6h12l-6 6z"></path></svg>
+                        </summary>
+                        <div class="p-4 border-t">
+                            <button class="copy-btn btn-secondary text-sm mb-2 w-full" data-target="final-cover-letter">Copy Cover Letter</button>
+                            <pre id="final-cover-letter" class="whitespace-pre-wrap text-sm p-2 bg-gray-50 rounded">${appState.finalEditedContent.coverLetter}</pre>
+                        </div>
+                    </details>
+                </div>
+            `;
+            
+            finalDocsPanel.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const targetId = e.target.dataset.target;
+                    const content = document.getElementById(targetId).innerText;
+                    navigator.clipboard.writeText(content).then(() => {
+                        e.target.textContent = 'Copied!';
+                        setTimeout(() => e.target.textContent = `Copy ${targetId === 'final-cv' ? 'CV' : 'Cover Letter'} Content`, 2000);
+                    });
+                });
+            });
+        }
+
+
+        // --- EVENT HANDLERS & LOGIC ---
+        
+        async function handleStartAnalysis() {
+            appState.jobAd = document.getElementById('job-ad').value;
+            appState.hiringManager = document.getElementById('hiring-manager').value;
+            appState.language = document.getElementById('language').value;
+            appState.coverLetterLimit = document.getElementById('cover-letter-limit').value;
+            appState.coverLetterLimitType = document.getElementById('cover-letter-limit-type').value;
+            appState.applicationMethods = Array.from(document.getElementById('application-methods').selectedOptions).map(opt => opt.value);
+            appState.aiInstructions = document.getElementById('ai-instructions').value;
+
+            const errorContainer = document.getElementById('form-error');
+            errorContainer.textContent = ''; 
+            const readableFiles = appState.uploadedFiles.filter(f => f.content);
+            if (readableFiles.length === 0) {
+                 errorContainer.textContent = "Please upload at least one readable CV file (.txt) to begin.";
+                return;
+            }
+            if (!appState.jobAd.trim()) { 
+                errorContainer.textContent = "Please paste the job description to begin.";
+                return;
+            }
+
+            appState.currentStep = 'ANALYZING';
+            
+            const cvContents = appState.uploadedFiles.map(f => `--- START FILE: ${f.name} ---\n${f.content}\n--- END FILE: ${f.name} ---`).join('\n\n');
+            const prompt = `
+                Analyze the provided job application materials.
+                **Materials Provided:**
+                1.  **Job Description:** ${appState.jobAd}
+                2.  **Hiring Manager Info:** ${appState.hiringManager || 'Not provided.'}
+                3.  **User's Files:** ${cvContents}
+                **Your Analysis Tasks:**
+                1.  **Select Best CV:** From the "User's Files" with readable text, choose the most relevant CV file.
+                2.  **Identify Industry:** Determine the job's industry (e.g., "FinTech").
+                3.  **Extract Keywords:** List the most important keywords from the job description.
+                **CRITICAL Formatting:**
+                - Use these headings exactly. If info is not found, write "Could not be determined".
+                CV to Use: [filename]
+                Industry: [industry name]
+                Keywords: [keyword1, keyword2, keyword3]
+            `;
+            
+            const response = await callGeminiAPI(prompt);
+            appState.analysis.cvToUse = response.match(/CV to Use:(.*)/)?.[1].replace(/\[|\]/g, '').trim() || 'Could not be determined';
+            appState.analysis.industry = response.match(/Industry:(.*)/)?.[1].replace(/\[|\]/g, '').trim() || 'Could not be determined';
+            appState.analysis.keywords = response.match(/Keywords:(.*)/)?.[1].replace(/\[|\]/g, '').trim().split(',').map(kw => kw.trim()).filter(kw => kw) || [];
+            if (!appState.analysis.cvToUse || appState.analysis.cvToUse === 'Could not be determined') {
+                appState.analysis.cvToUse = readableFiles[0]?.name || '';
+            }
+            
+            appState.currentStep = 'KEYWORD_APPROVAL';
+            render();
+        }
+        
+        async function handleApproveKeywords() {
+            appState.currentStep = 'ANALYZING';
+            render();
+
+            const cvContentToParse = appState.uploadedFiles.find(f => f.name === appState.analysis.cvToUse)?.content;
+            const parsePrompt = `
+                Analyze the following CV text and break it down into logical sections.
+                **CV TEXT:**
+                ${cvContentToParse}
+                **TASK:** Identify standard CV sections (e.g., Summary, Experience, Education, Skills). In the "Experience" section, identify each separate job role as its own section.
+                **FORMATTING:** Your *only* output must be in this multi-line format for each section. For jobs, use the format "Job Title at Company Name" as the section name. Do not add commentary.
+                ---CV SECTION START---
+                Section: [The name of the section or job]
+                Content: [The full, original text content of that section]
+                ---CV SECTION END---
+            `;
+            const parsedCvResponse = await callGeminiAPI(parsePrompt);
+            appState.originalCVSections = parsedCvResponse.split('---CV SECTION START---').slice(1).map(block => {
+                const section = block.match(/Section:(.*)/)?.[1].trim() || 'General';
+                const content = block.match(/Content:([\s\S]*?)---CV SECTION END---/)?.[1].trim() || '';
+                return { section, content };
+            });
+
+            if (appState.originalCVSections.length === 0 && cvContentToParse) {
+                appState.originalCVSections.push({section: "Full CV", content: cvContentToParse});
+            }
+
+            const prompt = `
+                The user approved keywords and selected '${appState.analysis.cvToUse}' as the base CV.
+                **Reference Job Description:** ${appState.jobAd}
+                **Reference User's Base CV ('${appState.analysis.cvToUse}'):** ${cvContentToParse}
+                **Target Language:** ${appState.language}
+                **Your Task:** Identify up to 8 strong connections between the Job Description and the User's CV.
+                **Formatting:** Format as a Markdown table: "Number", "Job Property", "User Experience". The "User Experience" column MUST be generated in the Target Language and be a concise summary (max 10 words). Output *only* the table. Ensure cell content does not contain any '|' characters.
+            `;
+
+            const response = await callGeminiAPI(prompt);
+            
+            if (response.includes('|')) {
+                const rows = response.trim().split('\n').slice(2); 
+                appState.analysis.strongRelations = rows.map(row => {
+                    const columns = row.split('|').map(c => c.trim().replace(/\|/g, '')).filter(Boolean);
+                    return { jobProperty: columns[1] || '', userExperience: columns[2] || '' };
+                }).filter(r => r.jobProperty && r.userExperience);
+            } else {
+                appState.analysis.strongRelations = [{ jobProperty: "Analysis Result", userExperience: response.replace(/\|/g, '') }];
+            }
+
+            appState.currentStep = 'RELATIONS_APPROVAL';
+            render();
+        }
+        
+        async function handleProceedToHighlight() {
+            appState.currentStep = 'ANALYZING'; 
+            render();
+            
+            const prompt = `
+                Based on the following approved relations, suggest 3 areas to highlight in the application.
+                **Approved Relations:** ${appState.analysis.strongRelations.map(r => `- ${r.jobProperty}: ${r.userExperience}`).join('\n')}
+                **Target Language:** ${appState.language}
+                **Task:** Identify the three most impactful themes. For each, provide a title and a one-sentence description in the Target Language.
+                **Formatting:** Use this format exactly, repeated three times. No other text.
+                ---AREA START---
+                Title: [Title for Area 1 in Target Language]
+                Description: [One-sentence description for Area 1 in Target Language]
+                ---AREA END---
+            `;
+            
+            const response = await callGeminiAPI(prompt);
+            appState.analysis.areasToHighlight = response.split('---AREA START---').slice(1).map(block => {
+                const title = block.match(/Title:(.*)/)?.[1].trim() || 'Untitled';
+                const description = block.match(/Description:(.*)/)?.[1].trim() || 'No description.';
+                return { title, description };
+            });
+            
+            appState.currentStep = 'HIGHLIGHT_APPROVAL';
+            render();
+        }
+        
+        async function handleRegenerateHighlight(index) {
+             appState.isLoading = true;
+             render();
+             const existingHighlights = appState.analysis.areasToHighlight.filter((_, i) => i !== index);
+             const prompt = `
+                Based on the following approved relations, suggest ONE new area to highlight. It must be different from the existing highlights provided below.
+                **Approved Relations:** ${appState.analysis.strongRelations.map(r => `- ${r.jobProperty}: ${r.userExperience}`).join('\n')}
+                **Existing Highlights to Avoid:** ${JSON.stringify(existingHighlights)}
+                **Target Language:** ${appState.language}
+                **Task:** Identify one new impactful theme. Provide a title and a one-sentence description in the Target Language.
+                **Formatting:** Use this format exactly. No other text.
+                ---AREA START---
+                Title: [New Title in Target Language]
+                Description: [New one-sentence description in Target Language]
+                ---AREA END---
+            `;
+            const response = await callGeminiAPI(prompt);
+            const newHighlightText = response.split('---AREA START---')[1];
+            if (newHighlightText) {
+                const title = newHighlightText.match(/Title:(.*)/)?.[1].trim() || 'Untitled';
+                const description = newHighlightText.match(/Description:(.*)/)?.[1].trim() || 'No description.';
+                appState.analysis.areasToHighlight[index] = { title, description };
+            }
+            appState.currentStep = 'HIGHLIGHT_APPROVAL'; // Stay on the same step
+            render(); // Re-render the view with the new highlight
+        }
+
+
+        async function handleApproveHighlights() {
+            appState.currentStep = 'ANALYZING';
+            render();
+
+            const prompt = `
+                All analysis is complete. Generate the final CV and Cover Letter.
+                **Tone:** Your writing must be eye-level (no pompous words), warm, personal, but professional. Be concise and to the point. Strictly adhere to the facts in the original CV.
+                **Context:**
+                - **Original CV Sections:** ${JSON.stringify(appState.originalCVSections)}
+                - **Hiring Manager:** ${appState.hiringManager}
+                - **Keywords:** ${appState.analysis.keywords.join(', ')}
+                - **Strong Relations:** ${JSON.stringify(appState.strongRelations)}
+                - **Areas to Highlight:** ${JSON.stringify(appState.analysis.areasToHighlight)}
+                - **Cover Letter Limit:** ${appState.coverLetterLimit} ${appState.coverLetterLimitType}
+                - **Special Instructions:** ${appState.aiInstructions || 'None.'}
+                - **Target Language:** ${appState.language}
+                **Task:**
+                1.  **Rewrite CV:** For each Original CV Section, provide an upgraded version and a one-sentence rationale in the Target Language. CRITICAL RULE: You must completely ignore and skip any sections titled 'Contact Information', 'Personal Details', 'Education', 'Military Service', or any similar purely informational sections. Focus only on professional experience, summaries, skills, and projects. Do not generate an entry for them.
+                2.  **Write Cover Letter:** Draft a strong cover letter in the Target Language.
+                **Formatting (CRUCIAL):** Use this exact format. You MUST use the exact same "Section" name as the original section it corresponds to.
+                ---CV SECTION START---
+                Section: [Original Section Name]
+                Upgraded Content: [The new, rewritten plain text content]
+                Change Rationale: [A single sentence explaining the change]
+                ---CV SECTION END---
+                ---COVER LETTER START---
+                [The full, plain text content of the cover letter]
+                ---COVER LETTER END---
+            `;
+            
+            const response = await callGeminiAPI(prompt);
+            
+            appState.generatedContent.cv = response.split('---CV SECTION START---').slice(1).map(block => {
+                const section = block.match(/Section:(.*)/)?.[1].trim() || 'Untitled';
+                const content = block.match(/Upgraded Content:([\s\S]*?)Change Rationale:/)?.[1].trim() || '';
+                const explanation = block.match(/Change Rationale:(.*)/)?.[1].trim() || 'N/A';
+                return { section, content, explanation };
+            });
+
+            appState.generatedContent.coverLetter = response.split('---COVER LETTER START---')[1]?.split('---COVER LETTER END---')[0].trim() || 'Could not generate cover letter.';
+
+            appState.currentStep = 'CONTENT_GENERATED';
+            render();
+        }
+        
+        async function handleAtsCheck() {
+            const editedCV = Array.from(workflowPanel.querySelectorAll('[data-section]')).map(el => `**${el.dataset.section}**\n${el.innerText}`).join('\n\n');
+            const editedCoverLetter = workflowPanel.querySelector('#cover-letter').innerText;
+            appState.finalEditedContent = { cv: editedCV, coverLetter: editedCoverLetter };
+            
+            appState.currentStep = 'ATS_CHECK';
+            appState.isLoading = true;
+            render();
+            
+            const prompt = `
+                You are an ATS (Applicant Tracking System) simulator. Analyze the following CV and Cover Letter against the provided Job Description and keywords.
+                **Job Description:** ${appState.jobAd}
+                **Keywords to look for:** ${appState.analysis.keywords.join(', ')}
+                **CV Content:**\n${editedCV}
+                **Cover Letter Content:**\n${editedCoverLetter}
+                **Task:** Provide a score and a concise, actionable report.
+                **Formatting (CRUCIAL):** 1. The very first line MUST be "Overall ATS Score: [number]/10".
+                2. After the score, provide a bulleted list of recommendations in this format, repeating for each point:
+                ---ATS PART---
+                Title: [Title of the feedback point]
+                Subtitle: [One-sentence summary]
+                Content: [Your detailed analysis. If you quote text, use the format: You wrote [QUOTE]original text here[/QUOTE], consider changing it.]
+                ---ATS PART---
+            `;
+            
+            const response = await callGeminiAPI(prompt);
+            appState.scores.ats = response.match(/Overall ATS Score: (\d+)\/10/)?.[1] || 'N/A';
+            const parts = response.split('---ATS PART---').slice(1);
+            appState.generatedContent.atsReport = parts.map(part => {
+                const title = part.match(/Title:(.*)/)?.[1].trim() || '';
+                const subtitle = part.match(/Subtitle:(.*)/)?.[1].trim() || '';
+                let content = part.match(/Content:([\s\S]*)/)?.[1].trim().replace(/\n/g, '<br>') || '';
+                content = content.replace(/\[QUOTE\]/g, '<blockquote>').replace(/\[\/QUOTE\]/g, '</blockquote>');
+                
+                return `
+                    <div class="bg-white p-4 rounded-lg border">
+                        <h4 class="font-bold text-lg text-gray-800">${title}</h4>
+                        <p class="text-sm text-gray-600 font-semibold mt-1">${subtitle}</p>
+                        <p class="text-gray-600 mt-2">${content}</p>
+                    </div>
+                `;
+            }).join('');
+            render();
+        }
+
+        async function handleRunSimulation() {
+            appState.currentStep = 'SIMULATION';
+            appState.isLoading = true;
+            render();
+            
+            const prompt = `
+                You are a hiring manager simulator in "critic mode".
+                **Final CV Content:**\n${appState.finalEditedContent.cv}
+                **Final Cover Letter Content:**\n${appState.finalEditedContent.coverLetter}
+                **Hiring Manager Info:** ${appState.hiringManager}
+                **Target Language:** ${appState.language}
+                **Task:** Provide a score and a critical review in the Target Language. Focus ONLY on weaknesses and actionable suggestions.
+                **Formatting (CRUCIAL):**
+                1. The very first line of your response MUST BE "Overall Resonance Score: [number]/10" and nothing else.
+                2. Following the score, use this exact nested format:
+                ---SIMULATION PART---
+                Title: [Main Title 1 in Target Language]
+                ---SUB_PART---
+                Title: [Subtitle 1.1 in Target Language]
+                Content: [Content for sub-part 1.1 in Target Language]
+                ---SUB_PART---
+                ---SIMULATION PART---
+            `;
+
+            const response = await callGeminiAPI(prompt);
+            appState.scores.simulation = response.match(/Overall Resonance Score: (\d+)\/10/)?.[1] || 'N/A';
+
+            const simContent = document.getElementById('simulation-content');
+            if (simContent) {
+                const mainParts = response.split('---SIMULATION PART---').slice(1);
+                simContent.innerHTML = mainParts.map(mainPart => {
+                    const mainTitle = mainPart.match(/Title:(.*)/)?.[1].trim() || '';
+                    const subParts = mainPart.split('---SUB_PART---').slice(1);
+                    
+                    const subPartsHtml = subParts.map(subPart => {
+                        const subTitle = subPart.match(/Title:(.*)/)?.[1].trim() || '';
+                        const subContent = subPart.match(/Content:([\s\S]*)/)?.[1].trim().replace(/\n/g, '<br>') || '';
+                        return `
+                            <div class="bg-white p-4 rounded-lg border">
+                                <h5 class="font-bold text-md text-gray-800">${subTitle}</h5>
+                                <p class="text-gray-600 mt-1">${subContent}</p>
+                            </div>
+                        `;
+                    }).join('');
+
+                    return `
+                        <div class="bg-gray-50 p-4 rounded-lg border">
+                            <h4 class="font-bold text-xl text-gray-900 mb-3">${mainTitle}</h4>
+                            <div class="space-y-3">${subPartsHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+        
+        async function handleViewSummary() {
+            appState.scores.recommendations = [];
+             const atsReport = appState.generatedContent.atsReport.replace(/<[^>]*>/g, '\n');
+             const simReport = document.getElementById('simulation-content')?.innerHTML.replace(/<[^>]*>/g, '\n') || '';
+
+            const atsRecs = atsReport.split('---ATS PART---').slice(1).map(p => p.match(/Title:(.*)/)?.[1].trim());
+            const simRecs = simReport.split('---SIMULATION PART---').slice(1).flatMap(p => p.split('---SUB_PART---').slice(1).map(sp => sp.match(/Title:(.*)/)?.[1].trim()));
+
+            appState.scores.recommendations = [...new Set([...atsRecs, ...simRecs])].filter(Boolean);
+
+            appState.currentStep = 'SUMMARY_RETEST';
+            render();
+        }
+
+        async function handleRetest(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+                const revisedCvContent = event.target.result;
+                appState.isLoading = true;
+                render();
+
+                // Re-run ATS
+                 const atsPromptFull = `
+                    You are an ATS (Applicant Tracking System) simulator. Analyze the following REVISED CV against the original Job Description and keywords.
+                    **Job Description:** ${appState.jobAd}
+                    **Keywords to look for:** ${appState.analysis.keywords.join(', ')}
+                    **REVISED CV Content:**\n${revisedCvContent}
+                    **Task:** Provide a new score and a concise, actionable report.
+                    **Formatting (CRUCIAL):** 1. The very first line MUST be "Overall ATS Score: [number]/10".
+                    2. After the score, provide a bulleted list of new recommendations.
+                `;
+                const atsResponse = await callGeminiAPI(atsPromptFull);
+                appState.scores.retest.ats = atsResponse.match(/Overall ATS Score: (\d+)\/10/)?.[1] || 'N/A';
+                
+                // Re-run Simulation
+                const simPromptFull = `
+                    You are a hiring manager simulator in "critic mode".
+                    **REVISED CV Content:**\n${revisedCvContent}
+                    **Hiring Manager Info:** ${appState.hiringManager}
+                    **Target Language:** ${appState.language}
+                    **Task:** Provide a new score and a critical review of this REVISED application.
+                    **Formatting (CRUCIAL):**
+                    1. The very first line MUST be "Overall Resonance Score: [number]/10".
+                    2. Following the score, provide a list of any remaining weaknesses.
+                `;
+                const simResponse = await callGeminiAPI(simPromptFull);
+                appState.scores.retest.simulation = simResponse.match(/Overall Resonance Score: (\d+)\/10/)?.[1] || 'N/A';
+                
+                 const summaryPrompt = `Based on the new ATS score of ${appState.scores.retest.ats} and the new simulation score of ${appState.scores.retest.simulation}, provide a short, combined list of any remaining critical recommendations. Be extremely concise. Target Language: ${appState.language}. Formatting: Return a simple, comma-separated list.`;
+                const summaryResponse = await callGeminiAPI(summaryPrompt);
+                appState.scores.retest.recommendations = summaryResponse.split(',').map(r => r.trim()).filter(Boolean);
+
+                render(); // Re-render the summary page with new scores
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+
+        async function handleChatSend() {
+            const userInput = chatInputEl.value.trim();
+            if (!userInput) return;
+
+            appState.chatHistory.push({ role: 'user', text: userInput });
+            chatInputEl.value = '';
+            renderChat(); 
+
+            const response = await callGeminiAPI(userInput, true);
+            appState.chatHistory.push({ role: 'ai', text: response });
+            renderChat();
+        }
+
+        chatSendBtn.addEventListener('click', handleChatSend);
+        chatInputEl.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleChatSend(); });
+        render();
+
+    </script>
+</body>
+</html>
+
